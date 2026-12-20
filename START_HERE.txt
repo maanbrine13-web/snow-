@@ -1,0 +1,8 @@
+SNOW FALLS UPWARD - how to get your video
+
+1. Install Node.js (LTS) from https://nodejs.org  (one time).
+2. Unzip this folder anywhere.
+3. Windows: double-click RENDER_WINDOWS.bat.   Mac/Linux: run ./RENDER_MAC_LINUX.sh
+4. Wait about 10-20 minutes. Your video appears at:  out/snow-falls-upward.mp4  (720x960, with sound)
+
+Optional, for exact caption timing: see README_SNOW_FALLS_UPWARD.md (needs Python). The video works without it.
