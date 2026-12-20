@@ -1,0 +1,49 @@
+name: Render Snow Falls Upward
+on:
+  workflow_dispatch:
+    inputs:
+      exact_timing:
+        description: "First compute exact word timings with Whisper (better captions). Falls back to the built-in estimate if it fails."
+        type: boolean
+        default: true
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install browser libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libnss3 libdbus-1-3 libatk1.0-0 libatk-bridge2.0-0 libgbm-dev libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libpango-1.0-0 libcairo2 libcups2 ffmpeg
+      - name: Install project
+        run: npm install --no-audit --no-fund
+      - name: Python tools
+        run: pip install numpy scipy imageio-ffmpeg faster-whisper
+      - name: Exact word timings (optional)
+        id: align
+        if: ${{ inputs.exact_timing }}
+        continue-on-error: true
+        run: |
+          python scripts/align.py projects/snow-upward/audio/narration.wav projects/snow-upward/script.txt projects/snow-upward/words.json
+      - name: Rebuild story with the exact timings
+        if: ${{ steps.align.outcome == 'success' }}
+        run: |
+          (cd projects/snow-upward && python make_story.py)
+          npx tsx scripts/build-video.ts projects/snow-upward
+          python scripts/mix_audio.py projects/snow-upward/audio/narration.wav projects/snow-upward/words.json public/audio/snow-upward.wav --sounds projects/snow-upward/sounds.json
+      - name: Render the video
+        run: |
+          npx remotion browser ensure
+          npx remotion render src/index.ts Final out/snow-falls-upward.mp4 --props=projects/snow-upward/final.json --gl=swangle --crf=16 --concurrency=4 --timeout=300000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snow-falls-upward-video
+          path: out/snow-falls-upward.mp4
+          retention-days: 14
